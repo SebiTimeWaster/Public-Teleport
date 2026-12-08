@@ -27,7 +27,7 @@ public final class Warps {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("setwarp").requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+        dispatcher.register(Commands.literal("setwarp").requires(Commands.hasPermission(Registrar.LEVEL_OWNERS))
             .then(Registrar.buildArgumentString("name", NONE, (ServerPlayer player, String argValue) -> {
                 if ("spawn".equals(argValue)) {
                     if (PublicTeleport.storage.getConfig().enableSpawn()) {
@@ -50,7 +50,7 @@ public final class Warps {
                 return true;
             })));
 
-        dispatcher.register(Commands.literal("delwarp").requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+        dispatcher.register(Commands.literal("delwarp").requires(Commands.hasPermission(Registrar.LEVEL_OWNERS))
             .then(Registrar.buildArgumentString("name", WARPS, (ServerPlayer player, String argValue) -> {
                 if ("spawn".equals(argValue)) {
                     Messages.sendMessage(player, "warp_no_exist", ERROR, "spawn");

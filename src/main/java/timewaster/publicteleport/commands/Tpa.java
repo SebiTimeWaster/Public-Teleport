@@ -31,7 +31,7 @@ public final class Tpa {
                 return Requests.sendRequest(player, target, REVERSE);
             })));
 
-        dispatcher.register(Commands.literal("tpahereall").requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+        dispatcher.register(Commands.literal("tpahereall").requires(Commands.hasPermission(Registrar.LEVEL_OWNERS))
             .executes((context) -> Registrar.contextWrapper(context, (ServerPlayer player) -> {
                 return Requests.sendRequest(player, null, REVERSE_ALL);
             })));

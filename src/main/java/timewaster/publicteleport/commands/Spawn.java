@@ -23,7 +23,7 @@ public final class Spawn {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("setspawn").requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+        dispatcher.register(Commands.literal("setspawn").requires(Commands.hasPermission(Registrar.LEVEL_OWNERS))
             .executes((context) -> Registrar.contextWrapper(context, (ServerPlayer player) -> {
                 Teleport target = Teleport.create(player, "spawn");
                 Boolean isSaved = Teleports.setSafeTeleport(player, target, true, "Spawn");

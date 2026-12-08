@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Objects;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import timewaster.publicteleport.Messages;
@@ -32,15 +32,15 @@ public final class Portals {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         boolean portalCommandsOnlyOp = PublicTeleport.storage.getConfig().portalCommandsOnlyOp();
-        PermissionCheck hasPermission = portalCommandsOnlyOp ? Commands.LEVEL_OWNERS : Commands.LEVEL_ALL;
+        PermissionCheck hasPermission = portalCommandsOnlyOp ? Registrar.LEVEL_OWNERS : Registrar.LEVEL_ALL;
 
         dispatcher.register(Commands.literal("setportal").requires(Commands.hasPermission(hasPermission))
-            .then(Commands.argument("name", Objects.requireNonNull(StringArgumentType.word()))
+            .then(Commands.argument("name", StringArgument.word())
                 .then(Commands.literal("from").executes((context) -> timewaster.publicteleport.Portals.setPortalData(context, "from")))
                 .then(Commands.literal("to").executes((context) -> timewaster.publicteleport.Portals.setPortalData(context, "to")))
                 .then(Commands.literal("target").executes((context) -> timewaster.publicteleport.Portals.setPortalData(context, "targetPosition"))
-                    .then(Commands.argument("url", Objects.requireNonNull(StringArgumentType.string()))
-                        .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+                    .then(Commands.argument("url", StringArgument.string())
+                        .requires(Commands.hasPermission(Registrar.LEVEL_OWNERS))
                         .executes((context) -> timewaster.publicteleport.Portals.setPortalData(context, "targetUrl"))))));
 
         dispatcher.register(Commands.literal("delportal").requires(Commands.hasPermission(hasPermission))

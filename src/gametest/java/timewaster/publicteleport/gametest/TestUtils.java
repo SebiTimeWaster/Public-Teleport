@@ -17,8 +17,13 @@ import java.util.stream.Stream;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.RootCommandNode;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandBox;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -29,6 +34,7 @@ import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -476,6 +482,28 @@ public final class TestUtils {
                 throw e;
             }
         };
+    }
+
+    /**
+     * Returns the root of the server's command tree, to check which commands exist
+     * and who can use them. Since Minecraft 26.4 the server keeps no
+     * {@code CommandDispatcher<CommandSourceStack>} anymore, commands are parsed
+     * on a converted tree that only the {@link ParseBox} has, with a
+     * {@link ParseContext} as source, see {@link ParseContext#of}.
+     *
+     * @param server the server
+     * @return the root node of the tree used to parse commands
+     */
+    @SuppressWarnings("unchecked")
+    public static RootCommandNode<ParseContext> commandRoot(MinecraftServer server) {
+        try {
+            // CommandBox has no getter for it
+            Field field = CommandBox.class.getDeclaredField("dispatcher");
+            field.setAccessible(true);
+            return ((CommandDispatcher<ParseContext>) field.get(server.getCommands().parseBox())).getRoot();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("CommandBox.dispatcher not found, did Minecraft rename it?", e);
+        }
     }
 
     private static GameTestInfo testInfo(GameTestHelper helper) {
