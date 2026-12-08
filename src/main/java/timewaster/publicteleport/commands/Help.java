@@ -14,6 +14,8 @@ import org.apache.commons.lang3.ArrayUtils;
 
 import com.mojang.brigadier.CommandDispatcher;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
@@ -143,7 +145,7 @@ public final class Help {
                     addBlock(body, portals);
                 }
 
-                if (config.enableTpa()) {
+                if (config.enableTpa() && FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER) {
                     Messages.MessageBuilder tpa = new Messages.MessageBuilder();
 
                     tpa.appendRawColored("TPA", HEADLINE);
