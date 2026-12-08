@@ -27,7 +27,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
-import net.minecraft.commands.suggestions.CustomSuggestion;
 import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.MinecraftServer;
@@ -60,11 +59,13 @@ public final class Registrar {
      * Permission check for commands everyone can use (was Commands.LEVEL_ALL before
      * Minecraft 26.4).
      */
+    @NotNull
     public static final PermissionCheck LEVEL_ALL = PermissionCheck.AlwaysPass.INSTANCE;
     /**
      * Permission check for OP-only commands (was Commands.LEVEL_OWNERS before
      * Minecraft 26.4).
      */
+    @NotNull
     public static final PermissionCheck LEVEL_OWNERS = new PermissionCheck.Require(Permissions.COMMANDS_OWNER);
 
     private Registrar() {
@@ -72,7 +73,7 @@ public final class Registrar {
 
     private static CompletableFuture<Suggestions> getSuggestions(MinecraftServer server, CommandContext<? extends SuggestionContext> context,
         SuggestionsBuilder builder, SuggestionType type) {
-        if (!(context.getSource().entity() instanceof ServerPlayer player)) {
+        if (!(Objects.requireNonNull(context.getSource()).entity() instanceof ServerPlayer player)) {
             return builder.buildFuture();
         }
 
@@ -110,7 +111,7 @@ public final class Registrar {
     }
 
     private static <S> SuggestionProvider<S> buildSuggestions(SuggestionType suggestionType) {
-        ServerOnlyCustomSuggestion suggestion = (server, context, builder) -> getSuggestions(server, context, builder, suggestionType);
+        ServerOnlyCustomSuggestion suggestion = (server, context, builder) -> Objects.requireNonNull(getSuggestions(server, context, builder, suggestionType));
 
         return suggestion.toBrigadier();
     }
