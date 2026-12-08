@@ -405,7 +405,7 @@ public class PortalsTest {
         thenEnterPortal(helper, helper.startSequence(), player)
             .thenWaitUntil(() -> {
                 assertEqual(helper, player.getSentPackets(ClientboundTransferPacket.class),
-                    List.of(new ClientboundTransferPacket("example.com", 25565)), "transfers to another server");
+                    List.of(new ClientboundTransferPacket("example.com", 25565, Map.of())), "transfers to another server");
                 assertAt(helper, player, LOOK_AT_PORTAL);
             })
             .thenExecute(() -> deletePortal(player, name))

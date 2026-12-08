@@ -243,7 +243,7 @@ public final class Portals {
             String url = target.dimension().substring(4);
             int splitPosition = url.lastIndexOf(":");
             ClientboundTransferPacket packet = new ClientboundTransferPacket(Objects.requireNonNull(url.substring(0, splitPosition)),
-                Integer.parseInt(url.substring(splitPosition + 1)));
+                Integer.parseInt(url.substring(splitPosition + 1)), Objects.requireNonNull(Map.of()));
             Entity ride = player.getRootVehicle();
 
             if (oldPosition != null) {

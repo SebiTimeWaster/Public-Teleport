@@ -15,6 +15,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
@@ -24,8 +25,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import timewaster.publicteleport.commands.Back;
@@ -48,11 +55,27 @@ public final class Registrar {
         HOMES, NONE, PLAYERS, PORTALS, WARPS
     }
 
+    /**
+     * Permission check for commands everyone can use (was Commands.LEVEL_ALL before
+     * Minecraft 26.4).
+     */
+    @NotNull
+    public static final PermissionCheck LEVEL_ALL = PermissionCheck.AlwaysPass.INSTANCE;
+    /**
+     * Permission check for OP-only commands (was Commands.LEVEL_OWNERS before
+     * Minecraft 26.4).
+     */
+    @NotNull
+    public static final PermissionCheck LEVEL_OWNERS = new PermissionCheck.Require(Permissions.COMMANDS_OWNER);
+
     private Registrar() {
     }
 
-    private static CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder, SuggestionType type) {
-        ServerPlayer player = Utils.getPlayerByContext(context);
+    private static CompletableFuture<Suggestions> getSuggestions(MinecraftServer server, CommandContext<? extends SuggestionContext> context,
+        SuggestionsBuilder builder, SuggestionType type) {
+        if (!(Objects.requireNonNull(context.getSource()).entity() instanceof ServerPlayer player)) {
+            return builder.buildFuture();
+        }
 
         if (type != SuggestionType.NONE) {
             if (type == SuggestionType.HOMES || type == SuggestionType.WARPS) {
@@ -66,7 +89,7 @@ public final class Registrar {
             }
 
             if (type == SuggestionType.PLAYERS) {
-                for (ServerPlayer activePlayer : context.getSource().getServer().getPlayerList().getPlayers()) {
+                for (ServerPlayer activePlayer : server.getPlayerList().getPlayers()) {
                     if (!player.getUUID().equals(activePlayer.getUUID())) {
                         builder.suggest(activePlayer.getName().getString());
                     }
@@ -85,6 +108,12 @@ public final class Registrar {
         }
 
         return builder.buildFuture();
+    }
+
+    private static <S> SuggestionProvider<S> buildSuggestions(SuggestionType suggestionType) {
+        ServerOnlyCustomSuggestion suggestion = (server, context, builder) -> Objects.requireNonNull(getSuggestions(server, context, builder, suggestionType));
+
+        return suggestion.toBrigadier();
     }
 
     /**
@@ -232,8 +261,8 @@ public final class Registrar {
      */
     public static RequiredArgumentBuilder<CommandSourceStack, String> buildArgumentString(@NotNull String argName, SuggestionType suggestionType,
         BiFunction<ServerPlayer, String, Boolean> callback) {
-        return Commands.argument(argName, Objects.requireNonNull(StringArgumentType.word()))
-            .suggests((context, builder) -> getSuggestions(context, builder, suggestionType))
+        return Commands.argument(argName, StringArgument.word())
+            .suggests(buildSuggestions(suggestionType))
             .executes((context) -> {
                 ServerPlayer player = Utils.getPlayerByContext(context);
                 String argValue = Objects.requireNonNull(StringArgumentType.getString(context, argName));
@@ -258,7 +287,7 @@ public final class Registrar {
     public static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> buildArgumentPlayer(@NotNull String argName, SuggestionType suggestionType,
         BiFunction<ServerPlayer, ServerPlayer, Boolean> callback) {
         return Commands.argument(argName, EntityArgument.player())
-            .suggests((context, builder) -> getSuggestions(context, builder, suggestionType))
+            .suggests(buildSuggestions(suggestionType))
             .executes((context) -> {
                 ServerPlayer player = Utils.getPlayerByContext(context);
                 ServerPlayer target = EntityArgument.getPlayer(Objects.requireNonNull(context), argName);

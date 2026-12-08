@@ -4,6 +4,7 @@ import static timewaster.publicteleport.Messages.MessageType.ERROR;
 import static timewaster.publicteleport.Messages.MessageType.SUCCESS;
 import static timewaster.publicteleport.gametest.TestUtils.assertEqual;
 import static timewaster.publicteleport.gametest.TestUtils.assertLastMessage;
+import static timewaster.publicteleport.gametest.TestUtils.commandRoot;
 import static timewaster.publicteleport.gametest.TestUtils.configWith;
 import static timewaster.publicteleport.gametest.TestUtils.setup;
 import static timewaster.publicteleport.gametest.TestUtils.withinSeconds;
@@ -14,10 +15,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.RootCommandNode;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -138,7 +138,7 @@ public class HelpTest {
      * don't.
      */
     private static void assertCommands(GameTestHelper helper, List<String> enabled, boolean hasHelp) {
-        var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        var root = commandRoot(helper.getLevel().getServer());
 
         FEATURE_COMMANDS.forEach((option, commands) -> {
             for (String command : commands) {
@@ -184,14 +184,13 @@ public class HelpTest {
      * commands, or the URL argument of "/setportal &lt;name&gt; target".
      */
     private static boolean canUse(TestPlayer player, String... path) {
-        RootCommandNode<CommandSourceStack> root = player.level().getServer().getCommands().getDispatcher().getRoot();
-        CommandNode<CommandSourceStack> node = root;
+        CommandNode<ParseContext> node = commandRoot(player.level().getServer());
 
         for (String name : path) {
             node = node.getChild(name);
         }
 
-        return node.canUse(player.createCommandSourceStack());
+        return node.canUse(ParseContext.of(player.createCommandSourceStack()));
     }
 
     /**

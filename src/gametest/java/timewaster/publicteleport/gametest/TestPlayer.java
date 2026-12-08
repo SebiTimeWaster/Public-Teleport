@@ -6,11 +6,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestion;
 
 import io.netty.channel.embedded.EmbeddedChannel;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -139,11 +140,16 @@ public final class TestPlayer extends ServerPlayer {
      * @return the suggested texts
      */
     public List<String> getSuggestions(String command, boolean asOwner) {
-        CommandDispatcher<CommandSourceStack> dispatcher = level().getServer().getCommands().getDispatcher();
-        CommandSourceStack source = asOwner ? createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER)
-            : createCommandSourceStack();
+        // since Minecraft 26.4 suggestions come from their own command tree, with a
+        // SuggestionContext as source instead of a CommandSourceStack
+        SuggestionContext context = asOwner ? new ServerPlayerSuggestionContext(this) {
+            @Override
+            public PermissionSet permissions() {
+                return LevelBasedPermissionSet.OWNER;
+            }
+        } : new ServerPlayerSuggestionContext(this);
 
-        return dispatcher.getCompletionSuggestions(dispatcher.parse(command, source)).join().getList().stream()
+        return level().getServer().getCommands().suggestionBox().parse(command, context).computeSuggestions().join().getList().stream()
             .map(Suggestion::getText).toList();
     }
 
